@@ -19,15 +19,15 @@ Abre http://localhost:5173
 
 ## Deploy automático a InfinityFree
 
-El repo tiene un workflow de GitHub Actions (`.github/workflows/deploy-infinityfree.yml`) que:
+El repo tiene un workflow de GitHub Actions (`.github/workflows/deploy.yml`) que:
 
-1. Construye la app al hacer push a `main`
+1. Construye la app al hacer push a `main` (o manualmente desde Actions)
 2. Sube el contenido de `dist/` a InfinityFree por FTP
 
 ### Configuración necesaria (una sola vez)
 
-1. En InfinityFree ve a **FTP Details** y copia:
-   - Host (FTP Server)
+1. En InfinityFree → **FTP Details** copia:
+   - Host (normalmente `ftpupload.net`)
    - Username
    - Password
 
@@ -35,15 +35,31 @@ El repo tiene un workflow de GitHub Actions (`.github/workflows/deploy-infinityf
 
 | Secret                    | Valor                          |
 |---------------------------|--------------------------------|
-| `FTP_SERVER`              | el host FTP                    |
+| `FTP_SERVER`              | `ftpupload.net` (o el que te muestre InfinityFree) |
 | `FTP_USERNAME`            | usuario FTP                    |
 | `FTP_PASSWORD`            | contraseña FTP                 |
 | `VITE_SUPABASE_URL`       | tu URL de Supabase             |
 | `VITE_SUPABASE_ANON_KEY`  | tu anon key de Supabase        |
 
-3. Haz un push a `main` (o ve a la pestaña **Actions** y ejecuta el workflow manualmente).
+3. Haz un push a `main` o ve a la pestaña **Actions** y ejecuta el workflow **Build and Deploy Eclipseven** manualmente.
 
-La carpeta de destino por defecto es `/htdocs/`. Si tu cuenta usa otra ruta, edita `server-dir` en el workflow.
+La carpeta de destino es `/htdocs/`.
+
+### Supabase (obligatorio)
+
+1. Crea un proyecto en [supabase.com](https://supabase.com).
+2. En el SQL Editor ejecuta el contenido de `supabase/migrations/001_initial.sql`.
+3. Crea los dos usuarios (Auth → Users) con los correos:
+   - `cdanielesteban2@gmail.com`
+   - `salomelaverde282@gmail.com`
+4. (Opcional) Inserta perfiles en `profiles` con `role = 'yo'` o `'salome'`.
+5. Para desbloquear la app:
+
+```sql
+update public.app_config
+set unlocked = true, updated_at = now()
+where id = 1;
+```
 
 ## Estado actual (v0.1)
 
@@ -53,19 +69,11 @@ La carpeta de destino por defecto es `/htdocs/`. Si tu cuenta usa otra ruta, edi
 - [x] Login privado (solo los dos correos)
 - [x] Contadores en vivo (23 oct + 30 dic)
 - [x] Deploy automático a InfinityFree
-- [ ] Carta de amor
+- [ ] Carta de amor (componente listo, aún no montado)
 - [ ] Línea de tiempo + diario compartido + fotos
-- [ ] Spotify embed
+- [ ] Spotify embed (componente listo, aún no montado)
 - [ ] “Abre esto cuando…”
 - [ ] Reacciones
 - [ ] Panel admin para desbloquear
-
-## Cómo desbloquear la app
-
-```sql
-update public.app_config
-set unlocked = true, updated_at = now()
-where id = 1;
-```
 
 Hecho con cariño para Solecito 💛

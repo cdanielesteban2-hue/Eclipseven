@@ -27,12 +27,7 @@ export function UnlockScreen({ onUnlocked }: Props) {
       }
 
       if (data?.unlocked) {
-        if (!data.first_opened_at) {
-          await supabase
-            .from('app_config')
-            .update({ first_opened_at: new Date().toISOString() })
-            .eq('id', 1)
-        }
+        // first_opened_at se actualiza después del login (requiere auth)
         setStatus('unlocked')
         onUnlocked()
       } else {
