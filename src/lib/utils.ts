@@ -8,5 +8,5 @@ export function cn(...inputs: ClassValue[]) {
 /** Fechas clave */
 export const DATES = {
   firstTalk: new Date('2026-10-23T00:00:00'),
-  becameCouple: new Date('2026-12-30T00:00:00'),
+  becameCouple: new Date('2026-11-30T00:00:00'),
 } as const
