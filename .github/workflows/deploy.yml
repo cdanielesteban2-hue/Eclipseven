@@ -2,13 +2,15 @@ name: Build and Deploy Eclipseven
 
 on:
   push:
-    branches: [main]
+    branches: [principal]
+  workflow_dispatch:
 
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Setup Node
@@ -16,11 +18,13 @@ jobs:
         with:
           node-version: 20
 
-
       - name: Install dependencies
         run: npm install
 
       - name: Build
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
         run: npm run build
 
       - name: Deploy dist to InfinityFree
@@ -29,5 +33,5 @@ jobs:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
-          server-dir: ./htdocs/
           local-dir: ./dist/
+          server-dir: /htdocs/
