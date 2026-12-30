@@ -1,53 +1,48 @@
-import { useState, useEffect } from 'react';
-import { Music, ExternalLink, Sun, Moon } from 'lucide-react';
+import { useState, useEffect } from 'react'
+import { Music, ExternalLink, Sun, Moon } from 'lucide-react'
 
 interface SpotifyPlayerProps {
-  playlistUrl?: string;
+  playlistUrl?: string
 }
 
-const STORAGE_KEY = 'eclipseven_spotify_url';
-const FALLBACK_EMBED = 'https://open.spotify.com/embed/playlist/37i9dQZF1DXcBWIGoYBM5M';
+const STORAGE_KEY = 'eclipseven_spotify_url'
+const DEFAULT_PLAYLIST_URL = 'https://open.spotify.com/playlist/0gnuiCckA10W86a8kHggVV'
+const FALLBACK_EMBED = 'https://open.spotify.com/embed/playlist/0gnuiCckA10W86a8kHggVV'
 
 function getSpotifyEmbedUrl(input?: string): string {
-  if (!input) return FALLBACK_EMBED;
+  const source = input?.trim() || DEFAULT_PLAYLIST_URL
+  if (source.includes('open.spotify.com/embed/')) return source
 
-  const trimmed = input.trim();
-  if (!trimmed) return FALLBACK_EMBED;
-
-  if (trimmed.includes('open.spotify.com/embed/')) return trimmed;
-
-  const match = trimmed.match(
+  const match = source.match(
     /open\.spotify\.com\/(?:intl-[a-z]{2}\/)?(playlist|track|album)\/([a-zA-Z0-9]+)/
-  );
+  )
   if (match) {
-    return `https://open.spotify.com/embed/${match[1]}/${match[2]}`;
+    return `https://open.spotify.com/embed/${match[1]}/${match[2]}`
   }
 
-  return FALLBACK_EMBED;
+  return FALLBACK_EMBED
 }
 
 export function SpotifyPlayer({ playlistUrl }: SpotifyPlayerProps) {
-  const [enteredAudio, setEnteredAudio] = useState(false);
+  const [enteredAudio, setEnteredAudio] = useState(false)
   const [customUrl, setCustomUrl] = useState(() => {
-    if (playlistUrl) return playlistUrl;
     try {
-      return localStorage.getItem(STORAGE_KEY) ?? '';
+      return localStorage.getItem(STORAGE_KEY) ?? playlistUrl ?? DEFAULT_PLAYLIST_URL
     } catch {
-      return '';
+      return playlistUrl ?? DEFAULT_PLAYLIST_URL
     }
-  });
+  })
 
   useEffect(() => {
     try {
-      if (customUrl.trim()) {
-        localStorage.setItem(STORAGE_KEY, customUrl.trim());
-      }
+      const valueToSave = customUrl.trim() || playlistUrl || DEFAULT_PLAYLIST_URL
+      localStorage.setItem(STORAGE_KEY, valueToSave)
     } catch {
       // Ignorar si localStorage no está disponible
     }
-  }, [customUrl]);
+  }, [customUrl, playlistUrl])
 
-  const embedSrc = getSpotifyEmbedUrl(customUrl);
+  const embedSrc = getSpotifyEmbedUrl(customUrl || playlistUrl)
 
   return (
     <section
@@ -99,7 +94,7 @@ export function SpotifyPlayer({ playlistUrl }: SpotifyPlayerProps) {
               className="flex-1 rounded-lg border border-slate-700 bg-slate-950/80 px-3 py-2 text-xs text-amber-50 outline-none focus:border-amber-400"
             />
             <a
-              href={customUrl.trim() || 'https://open.spotify.com'}
+              href={customUrl.trim() || playlistUrl || DEFAULT_PLAYLIST_URL}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center justify-center gap-1 rounded-lg border border-amber-400/30 px-3 py-2 text-xs text-amber-200 hover:bg-amber-400/10"
@@ -111,8 +106,8 @@ export function SpotifyPlayer({ playlistUrl }: SpotifyPlayerProps) {
       )}
 
       <p className="mt-3 text-xs text-indigo-200/75">
-        Tip: si solo reproduce 30 segundos, abre <strong>open.spotify.com</strong> en este mismo navegador e inicia sesión (en celular, usa Chrome/Safari y no el navegador interno de WhatsApp).
+        Tip: si solo reproduce fragmentos, abre <strong>open.spotify.com</strong> en este mismo navegador e inicia sesión (en celular, usa Chrome/Safari y no el navegador interno de WhatsApp).
       </p>
     </section>
-  );
+  )
 }
