@@ -10,7 +10,7 @@ import { motion } from 'framer-motion'
 function App() {
   const [unlocked, setUnlocked] = useState(false)
   const { user, loading: authLoading, signOut } = useAuth()
-  const { theme, toggle, isNight } = useTheme()
+  const { toggle, isNight } = useTheme()
 
   if (!unlocked) {
     return <UnlockScreen onUnlocked={() => setUnlocked(true)} />
