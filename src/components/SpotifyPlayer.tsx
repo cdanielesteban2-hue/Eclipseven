@@ -1,32 +1,59 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Music, ExternalLink, Sun, Moon } from 'lucide-react';
 
 interface SpotifyPlayerProps {
   playlistUrl?: string;
 }
 
+const STORAGE_KEY = 'eclipseven_spotify_url';
+const FALLBACK_EMBED = 'https://open.spotify.com/embed/playlist/37i9dQZF1DXcBWIGoYBM5M';
+
 function getSpotifyEmbedUrl(input?: string): string {
-  const fallback = 'https://open.spotify.com/embed/playlist/37i9dQZF1DXcBWIGoYBM5M';
-  if (!input) return fallback;
+  if (!input) return FALLBACK_EMBED;
 
   const trimmed = input.trim();
+  if (!trimmed) return FALLBACK_EMBED;
+
   if (trimmed.includes('open.spotify.com/embed/')) return trimmed;
 
-  const match = trimmed.match(/open\.spotify\.com\/(playlist|track|album)\/([a-zA-Z0-9]+)/);
+  const match = trimmed.match(
+    /open\.spotify\.com\/(?:intl-[a-z]{2}\/)?(playlist|track|album)\/([a-zA-Z0-9]+)/
+  );
   if (match) {
     return `https://open.spotify.com/embed/${match[1]}/${match[2]}`;
   }
 
-  return fallback;
+  return FALLBACK_EMBED;
 }
 
 export function SpotifyPlayer({ playlistUrl }: SpotifyPlayerProps) {
   const [enteredAudio, setEnteredAudio] = useState(false);
-  const [customUrl, setCustomUrl] = useState(playlistUrl ?? '');
+  const [customUrl, setCustomUrl] = useState(() => {
+    if (playlistUrl) return playlistUrl;
+    try {
+      return localStorage.getItem(STORAGE_KEY) ?? '';
+    } catch {
+      return '';
+    }
+  });
+
+  useEffect(() => {
+    try {
+      if (customUrl.trim()) {
+        localStorage.setItem(STORAGE_KEY, customUrl.trim());
+      }
+    } catch {
+      // Ignorar si localStorage no está disponible
+    }
+  }, [customUrl]);
+
   const embedSrc = getSpotifyEmbedUrl(customUrl);
 
   return (
-    <section className="rounded-2xl border border-amber-400/25 bg-slate-900/75 p-5 text-amber-50 shadow-lg backdrop-blur">
+    <section
+      translate="no"
+      className="notranslate rounded-2xl border border-amber-400/25 bg-slate-900/75 p-5 text-amber-50 shadow-lg backdrop-blur"
+    >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Music className="h-5 w-5 text-amber-300" />
@@ -42,7 +69,7 @@ export function SpotifyPlayer({ playlistUrl }: SpotifyPlayerProps) {
       {!enteredAudio ? (
         <div className="rounded-xl border border-indigo-400/20 bg-indigo-950/40 p-5 text-center">
           <p className="mb-4 text-sm text-indigo-100/90">
-            Los navegadores bloquean el audio automático; toca aquí para cargar la playlist de Salito.
+            Los navegadores bloquean el audio automático; toca aquí para cargar la playlist.
           </p>
           <button
             type="button"
@@ -72,7 +99,7 @@ export function SpotifyPlayer({ playlistUrl }: SpotifyPlayerProps) {
               className="flex-1 rounded-lg border border-slate-700 bg-slate-950/80 px-3 py-2 text-xs text-amber-50 outline-none focus:border-amber-400"
             />
             <a
-              href="https://open.spotify.com"
+              href={customUrl.trim() || 'https://open.spotify.com'}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center justify-center gap-1 rounded-lg border border-amber-400/30 px-3 py-2 text-xs text-amber-200 hover:bg-amber-400/10"
