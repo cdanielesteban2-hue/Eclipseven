@@ -27,7 +27,7 @@ export default function LockedGate() {
       ) : (
         <div className="space-y-6 w-full max-w-md">
           <div className="glass p-4 text-center text-sm text-white/70">
-            Conectado como <strong className="text-white">{user.email}</strong>
+            Conectado como <strong className='text-white'>{user.email}</strong>
             <button
               type="button"
               onClick={() => signOut()}
