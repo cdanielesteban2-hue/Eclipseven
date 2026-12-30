@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { UnlockScreen } from './components/UnlockScreen'
 import { Login } from './components/Login'
 import { Counters } from './components/Counters'
+import { SpotifyPlayer } from './components/SpotifyPlayer'
+import { PhotoTimeline } from './components/PhotoTimeline'
 import { useAuth } from './hooks/useAuth'
 import { useTheme } from './hooks/useTheme'
 import { Sun, Moon, LogOut, Heart } from 'lucide-react'
@@ -83,10 +85,13 @@ function App() {
 
         <Counters />
 
+        <SpotifyPlayer playlistUrl="https://open.spotify.com/playlist/0gnuiCckA10W86a8kHggVV" />
+
+        <PhotoTimeline />
+
         <section className="bg-card border border-soft rounded-2xl p-6 text-center text-muted">
           <p className="text-sm">
-            Próximamente: Carta de amor · Línea de tiempo · Spotify · Abre esto
-            cuando… · Reacciones
+            Próximamente: Carta de amor · Abre esto cuando… · Reacciones
           </p>
           <p className="text-xs mt-2 opacity-60">
             Vamos construyendo esto juntos, paso a paso.
