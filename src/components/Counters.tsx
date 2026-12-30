@@ -50,7 +50,7 @@ export function Counters() {
             Desde que somos novios
           </span>
         </div>
-        <p className="text-sm text-muted mb-1">30 de diciembre de 2026</p>
+        <p className="text-sm text-muted mb-1">30 de noviembre de 2026</p>
         {coupleStarted ? (
           <div className="flex gap-3 text-center mt-3">
             <TimeBlock value={sinceCouple.days} label="días" accent />
