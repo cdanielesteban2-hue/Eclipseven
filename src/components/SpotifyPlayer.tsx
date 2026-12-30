@@ -1,91 +1,145 @@
-import { useState } from 'react';
-import { Music, ExternalLink, Sun, Moon } from 'lucide-react';
+import { useState, useCallback, FormEvent } from 'react'
 
-interface SpotifyPlayerProps {
-  playlistUrl?: string;
+type SpotifyType = 'track' | 'album' | 'playlist' | 'episode' | 'show'
+
+interface ParsedSpotify {
+  type: SpotifyType
+  id: string
+  embedUrl: string
 }
 
-function getSpotifyEmbedUrl(input?: string): string {
-  const fallback = 'https://open.spotify.com/embed/playlist/37i9dQZF1DXcBWIGoYBM5M';
-  if (!input) return fallback;
+function parseSpotifyUrl(input: string): ParsedSpotify | null {
+  const trimmed = input.trim()
+  if (!trimmed) return null
 
-  const trimmed = input.trim();
-  if (trimmed.includes('open.spotify.com/embed/')) return trimmed;
-
-  const match = trimmed.match(/open\.spotify\.com\/(playlist|track|album)\/([a-zA-Z0-9]+)/);
-  if (match) {
-    return `https://open.spotify.com/embed/${match[1]}/${match[2]}`;
+  const uriMatch = trimmed.match(
+    /^spotify:(track|album|playlist|episode|show):([a-zA-Z0-9]+)$/i
+  )
+  if (uriMatch) {
+    const type = uriMatch[1].toLowerCase() as SpotifyType
+    const id = uriMatch[2]
+    return {
+      type,
+      id,
+      embedUrl: `https://open.spotify.com/embed/${type}/${id}?utm_source=generator&theme=0`,
+    }
   }
 
-  return fallback;
+  try {
+    const url = new URL(trimmed)
+    if (!url.hostname.includes('spotify.com')) return null
+
+    const path = url.pathname.replace(/^\/intl-[a-z]{2}/i, '')
+    const parts = path.split('/').filter(Boolean)
+    if (parts.length < 2) return null
+
+    const type = parts[0].toLowerCase()
+    const id = parts[1].split('?')[0]
+
+    if (
+      !['track', 'album', 'playlist', 'episode', 'show'].includes(type) ||
+      !/^[a-zA-Z0-9]+$/.test(id)
+    ) {
+      return null
+    }
+
+    return {
+      type: type as SpotifyType,
+      id,
+      embedUrl: `https://open.spotify.com/embed/${type}/${id}?utm_source=generator&theme=0`,
+    }
+  } catch {
+    return null
+  }
 }
 
-export function SpotifyPlayer({ playlistUrl }: SpotifyPlayerProps) {
-  const [enteredAudio, setEnteredAudio] = useState(false);
-  const [customUrl, setCustomUrl] = useState(playlistUrl ?? '');
-  const embedSrc = getSpotifyEmbedUrl(customUrl);
+const DEFAULT_PLAYLIST =
+  'https://open.spotify.com/playlist/37i9dQZF1DX4sWSpwq3LiO'
+
+interface SpotifyPlayerProps {
+  initialUrl?: string
+  title?: string
+}
+
+export default function SpotifyPlayer({
+  initialUrl = DEFAULT_PLAYLIST,
+  title = 'Nuestra banda sonora',
+}: SpotifyPlayerProps) {
+  const [urlInput, setUrlInput] = useState(initialUrl)
+  const [parsed, setParsed] = useState<ParsedSpotify | null>(() =>
+    parseSpotifyUrl(initialUrl)
+  )
+  const [userActivated, setUserActivated] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const handleSubmit = useCallback(
+    (e: FormEvent) => {
+      e.preventDefault()
+      const result = parseSpotifyUrl(urlInput)
+      if (!result) {
+        setError('URL o URI de Spotify no valida. Usa un link de track, album o playlist.')
+        return
+      }
+      setError(null)
+      setParsed(result)
+      setUserActivated(false)
+    },
+    [urlInput]
+  )
 
   return (
-    <section className="rounded-2xl border border-amber-400/25 bg-slate-900/75 p-5 text-amber-50 shadow-lg backdrop-blur">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Music className="h-5 w-5 text-amber-300" />
-          <h2 className="text-lg font-medium">Música para el eclipse</h2>
+    <section className='glass p-6 md:p-8 max-w-xl w-full mx-auto'>
+      <div className='flex items-center gap-3 mb-5'>
+        <span className='text-3xl' aria-hidden>☀️</span>
+        <div>
+          <h2 className='font-display text-xl md:text-2xl text-eclipse-corona'>{title}</h2>
+          <p className='text-sm text-white/60'>Sol y Luna · six seven</p>
         </div>
-        <span className="inline-flex items-center gap-1 rounded-full bg-indigo-950/80 px-3 py-1 text-xs text-indigo-200">
-          <Moon className="h-3.5 w-3.5 text-indigo-300" />
-          <span>+</span>
-          <Sun className="h-3.5 w-3.5 text-amber-300" />
-        </span>
+        <span className='text-3xl ml-auto' aria-hidden>🌙</span>
       </div>
 
-      {!enteredAudio ? (
-        <div className="rounded-xl border border-indigo-400/20 bg-indigo-950/40 p-5 text-center">
-          <p className="mb-4 text-sm text-indigo-100/90">
-            Los navegadores bloquean el audio automático; toca aquí para cargar la playlist de Salito.
-          </p>
-          <button
-            type="button"
-            onClick={() => setEnteredAudio(true)}
-            className="rounded-full bg-amber-400/20 px-6 py-2.5 text-sm font-medium text-amber-100 ring-1 ring-amber-300/40 transition hover:bg-amber-400/30"
-          >
-            Entrar y activar música
-          </button>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          <iframe
-            title="Spotify de Eclipseven"
-            src={embedSrc}
-            width="100%"
-            height="152"
-            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-            loading="lazy"
-            className="rounded-xl border-0"
-          />
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <input
-              type="url"
-              value={customUrl}
-              onChange={(e) => setCustomUrl(e.target.value)}
-              placeholder="Pega aquí el link de su playlist o canción de Spotify"
-              className="flex-1 rounded-lg border border-slate-700 bg-slate-950/80 px-3 py-2 text-xs text-amber-50 outline-none focus:border-amber-400"
-            />
-            <a
-              href="https://open.spotify.com"
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center justify-center gap-1 rounded-lg border border-amber-400/30 px-3 py-2 text-xs text-amber-200 hover:bg-amber-400/10"
-            >
-              Abrir Spotify <ExternalLink className="h-3.5 w-3.5" />
-            </a>
-          </div>
-        </div>
+      <form onSubmit={handleSubmit} className='flex flex-col sm:flex-row gap-2 mb-4'>
+        <input
+          type='url'
+          value={urlInput}
+          onChange={(e) => setUrlInput(e.target.value)}
+          placeholder='Pega un link de Spotify (playlist, track, album)…'
+          className='flex-1 px-4 py-2.5 rounded-xl bg-black/40 border border-white/15 text-sm text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-eclipse-gold/50'
+        />
+        <button type='submit' className='btn-secondary text-sm whitespace-nowrap'>
+          Cargar
+        </button>
+      </form>
+
+      {error && (
+        <p className='text-red-400 text-sm mb-3' role='alert'>{error}</p>
       )}
 
-      <p className="mt-3 text-xs text-indigo-200/75">
-        Tip: si solo reproduce 30 segundos, abre <strong>open.spotify.com</strong> en este mismo navegador e inicia sesión (en celular, usa Chrome/Safari y no el navegador interno de WhatsApp).
-      </p>
+      {!userActivated ? (
+        <button
+          type='button'
+          onClick={() => setUserActivated(true)}
+          className='w-full py-10 rounded-xl border border-dashed border-eclipse-gold/40 bg-gradient-to-br from-eclipse-sun/10 to-eclipse-indigo/20 hover:from-eclipse-sun/20 hover:to-eclipse-indigo/30 transition-all duration-300 group'
+        >
+          <div className='flex flex-col items-center gap-2'>
+            <span className='text-4xl group-hover:scale-110 transition-transform'>▶</span>
+            <span className='text-eclipse-corona font-medium'>Toca para activar el audio</span>
+            <span className='text-xs text-white/50'>(requerido por el navegador)</span>
+          </div>
+        </button>
+      ) : parsed ? (
+        <div className='rounded-xl overflow-hidden shadow-lg shadow-black/40'>
+          <iframe
+            title={`Spotify ${parsed.type}`}
+            src={parsed.embedUrl}
+            width='100%'
+            height={parsed.type === 'track' ? 152 : 352}
+            allow='autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture'
+            loading='lazy'
+            className='border-0'
+          />
+        </div>
+      ) : null}
     </section>
-  );
+  )
 }
