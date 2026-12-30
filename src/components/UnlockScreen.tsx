@@ -7,6 +7,11 @@ interface Props {
   onUnlocked: () => void
 }
 
+interface AppConfigRow {
+  unlocked: boolean
+  first_opened_at: string | null
+}
+
 export function UnlockScreen({ onUnlocked }: Props) {
   const [status, setStatus] = useState<'loading' | 'locked' | 'unlocked'>('loading')
   const [checking, setChecking] = useState(false)
@@ -26,7 +31,9 @@ export function UnlockScreen({ onUnlocked }: Props) {
         return
       }
 
-      if (data?.unlocked) {
+      const config = data as AppConfigRow | null
+
+      if (config?.unlocked) {
         // first_opened_at se actualiza después del login (requiere auth)
         setStatus('unlocked')
         onUnlocked()
